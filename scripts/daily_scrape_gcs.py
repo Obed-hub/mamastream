@@ -32,11 +32,22 @@ from scraper.ultimate_scraper import UltimateScraper
 
 
 def _get_gcs_token() -> str:
-    """Resolve OAuth access token from env, metadata server, or gcloud CLI."""
+    """Resolve OAuth access token from env, GOOGLE_APPLICATION_CREDENTIALS, metadata server, or gcloud CLI."""
     for env_key in ("GCS_ACCESS_TOKEN", "GOOGLE_OAUTH_ACCESS_TOKEN"):
         tok = os.getenv(env_key, "").strip()
         if tok:
             return tok
+    creds_file = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+    if creds_file and os.path.exists(creds_file):
+        from google.oauth2 import service_account
+        import google.auth.transport.requests
+
+        creds = service_account.Credentials.from_service_account_file(
+            creds_file,
+            scopes=["https://www.googleapis.com/auth/devstorage.read_write"],
+        )
+        creds.refresh(google.auth.transport.requests.Request())
+        return creds.token
     try:
         r = httpx.get(
             "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",

@@ -34,12 +34,10 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
-          token_format: "access_token"
 
       - name: Run daily Kworb scrape & upload DB to GCS
         env:
           GCS_BUCKET: mama-stream-data-2069
-          GCS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           SCRAPE_LIMIT: ${{ github.event.inputs.scrape_limit || '100' }}
           SCRAPE_WORKERS: "6"
         run: python scripts/daily_scrape_gcs.py
