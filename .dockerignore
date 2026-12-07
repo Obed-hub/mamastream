@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+tests/
+scratch/
+venv/
+.venv/
+*.log
+.env
+spotkworb.db
+storage.db
+kworb_data.db
+data/*.db
+data/*.db-wal
+data/*.db-shm
+.git/

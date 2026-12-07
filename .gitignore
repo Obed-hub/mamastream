@@ -1,0 +1,23 @@
+# Large SQLite DBs & snapshots (stored in GCS, not Git)
+*.db
+*.db-wal
+*.db-shm
+*.db.gz
+data/*.db
+data/*.db.gz
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*service-account*.json
+*sa-key*.json
+
+# Python / caches / logs / scratch
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+firebase-debug.log
+scratch/

@@ -1,0 +1,45 @@
+name: Daily Kworb Scrape & GCS Sync
+
+on:
+  schedule:
+    # Kworb updates ~14:30-16:00 UTC daily; run at 15:30 UTC
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+    inputs:
+      scrape_limit:
+        description: "Number of top artists to scrape"
+        required: false
+        default: "100"
+
+jobs:
+  scrape-and-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          token_format: "access_token"
+
+      - name: Run daily Kworb scrape & upload DB to GCS
+        env:
+          GCS_BUCKET: mama-stream-data-2069
+          GCS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          SCRAPE_LIMIT: ${{ github.event.inputs.scrape_limit || '100' }}
+          SCRAPE_WORKERS: "6"
+        run: python scripts/daily_scrape_gcs.py

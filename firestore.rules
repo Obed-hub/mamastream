@@ -1,0 +1,159 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model - SpotKworb Streaming Analytics
+// ===============================================================
+//
+// Collection: artists
+// Document ID: {artistId} (Spotify Artist URI/ID e.g. "3wcj11K77LjEY1PkEazffa")
+// Fields:
+//   - id: string (Spotify Artist ID)
+//   - name: string (Artist display name)
+//   - country: string (Country of origin)
+//   - flag: string (Country flag emoji)
+//   - genre: string (Musical genre / classification)
+//   - image_url: string (Official Spotify artist profile image URL)
+//   - total_streams: int/number (Cumulative career streams)
+//   - daily_streams: int/number (Daily streaming volume)
+//   - monthly_listeners: int/number (Spotify monthly listeners)
+//   - tracks_count: int (Total catalog tracks tracked)
+//   - tracks_over_100m: int (Number of tracks with >= 100M streams)
+//   - tracks_over_1b: int (Number of tracks in Spotify Billions Club)
+//   - is_african: bool (Regional categorization flag)
+//   - spotify_url: string (Link to artist Spotify profile)
+//   - updated_at: timestamp/string (Last synchronization timestamp)
+//
+// Collection: tracks
+// Document ID: {trackId} (Spotify Track URI/ID or artist_hash)
+// Fields:
+//   - id: string (Spotify Track ID)
+//   - artist_id: string (Foreign key reference to artists collection)
+//   - artist_name: string (Lead artist display name)
+//   - title: string (Track title)
+//   - total_streams: int/number (Cumulative track streams)
+//   - daily_streams: int/number (Daily stream tally)
+//   - is_lead: bool (True if artist is lead, false if feature)
+//   - is_over_100m: bool (Milestone flag)
+//   - is_over_1b: bool (Billions club flag)
+//   - is_african: bool (Regional classification flag)
+//   - spotify_url: string (Direct link to Spotify track)
+//   - updated_at: timestamp/string (Last synchronization timestamp)
+//
+// Collection: milestones
+// Document ID: {milestoneId} (Auto-generated or custom milestone identifier)
+// Fields:
+//   - milestone: string (Milestone headline e.g. "First Solo African Lead Artist to 100M")
+//   - artist: string (Artist name)
+//   - artist_id: string (Optional reference to artist ID)
+//   - track: string (Song or album title associated with milestone)
+//   - year: string (Year achieved)
+//   - category: string (Classification category)
+//   - badge: string (Badge title)
+//   - details: string (Historical context and milestone notes)
+//
+// Collection: billions_club
+// Document ID: {songId} (Spotify Track ID of billionaire song)
+// Fields:
+//   - id: string (Track ID)
+//   - artist: string (Artist name)
+//   - artist_id: string (Artist ID)
+//   - title: string (Track name)
+//   - total_streams: int/number (Current streams count >= 1,000,000,000)
+//   - date_achieved: string/timestamp (Date entered Spotify Billions Club)
+//   - badge: string (Achievement badge label)
+//
+// Collection: chart_snapshots
+// Document ID: {snapshotId} (Timestamped snapshot entry)
+// Fields:
+//   - timestamp: timestamp/string (Snapshot observation time)
+//   - chart_type: string ("daily" or "weekly")
+//   - country: string (Country ISO code or "global")
+//   - rank: int (Current chart position)
+//   - previous_rank: int (Prior chart rank)
+//   - change: string (Rank differential)
+//   - track_id: string (Spotify Track ID)
+//   - title: string (Track title)
+//   - artist: string (Artist name)
+//   - artist_id: string (Artist ID)
+//   - daily_streams: int/number (Chart stream count)
+//   - daily_streams_change: int/number (Stream delta)
+//   - total_streams: int/number (Total streams)
+//
+// Collection: activity_feed
+// Document ID: {feedId} (Activity feed event identifier)
+// Fields:
+//   - timestamp: timestamp/string (Event generation timestamp)
+//   - type: string (Event category: "milestone", "chart_entry", "rank_jump")
+//   - title: string (Event headline)
+//   - description: string (Event details)
+//   - artist_id: string (Optional associated artist ID)
+//   - track_id: string (Optional associated track ID)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Root Level Default Deny
+    // ===============================================================
+    // By default, reject all reads and writes across any undefined path.
+    // Privileged ingestion/updates occur via Firebase Admin SDK
+    // (service accounts) which bypass Firestore Security Rules entirely.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Public Analytics Collections (Read-Only to Clients)
+    // ===============================================================
+
+    // 1. Artists Collection
+    // Read: Unrestricted (public streaming dashboard)
+    // Write: Blocked for clients (synced by backend Python service account)
+    match /artists/{artistId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 2. Tracks Collection
+    // Read: Unrestricted (public discography and streaming statistics)
+    // Write: Blocked for clients (synced by backend Python service account)
+    match /tracks/{trackId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 3. Milestones Collection
+    // Read: Unrestricted (public historical milestone records)
+    // Write: Blocked for clients (seeded and updated by backend Python service account)
+    match /milestones/{milestoneId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 4. Billions Club Collection
+    // Read: Unrestricted (public 1B+ Spotify streaming records)
+    // Write: Blocked for clients (synced by backend Python service account)
+    match /billions_club/{songId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 5. Chart Snapshots Collection
+    // Read: Unrestricted (public daily/weekly Spotify/Kworb chart rankings)
+    // Write: Blocked for clients (recorded by backend scraping engine)
+    match /chart_snapshots/{snapshotId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 6. Activity Feed Collection
+    // Read: Unrestricted (public live updates, chart movements, and milestone alerts)
+    // Write: Blocked for clients (dispatched by backend live monitoring engine)
+    match /activity_feed/{feedId} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
